@@ -1,0 +1,806 @@
+<!doctype html>
+<html lang="ja">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no,maximum-scale=1">
+<meta name="theme-color" content="#14302a">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="icon" href="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2060%2084%22%3E%3Crect%20x%3D%222%22%20y%3D%222%22%20width%3D%2256%22%20height%3D%2280%22%20rx%3D%229%22%20fill%3D%22%23f6efdd%22%20stroke%3D%22%238d7238%22%20stroke-width%3D%223%22%2F%3E%3Ctext%20x%3D%2230%22%20y%3D%2260%22%20text-anchor%3D%22middle%22%20font-family%3D%22serif%22%20font-size%3D%2246%22%20fill%3D%22%23b3282d%22%3E%E4%B8%AD%3C%2Ftext%3E%3C%2Fsvg%3E">
+<title>四川省</title>
+<style>
+:root{
+  --felt1:#1c4a3c; --felt2:#10281f;
+  --gold:#d8b25f; --gold-dim:#8d7238;
+  --ivory:#f6efdd; --ivory2:#e2d7bd;
+  --ink:#22313a;
+  --cw:44px; --ch:62px;
+  --ui:#e9e2cf;
+  font-synthesis-weight:none;
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{height:100%;margin:0}
+body{
+  background-color:var(--felt2);
+  background-image:
+    radial-gradient(120% 90% at 50% 0%, #235a49 0%, var(--felt1) 45%, var(--felt2) 100%);
+  overscroll-behavior:none;
+  color:var(--ui);
+  font-family:"Hiragino Sans","Hiragino Kaku Gothic ProN","Yu Gothic",system-ui,sans-serif;
+  overflow:hidden;
+  touch-action:manipulation;
+  -webkit-user-select:none;user-select:none;
+}
+body::before{
+  content:"";position:fixed;inset:0;pointer-events:none;opacity:.35;
+  background-image:radial-gradient(rgba(255,255,255,.05) 1px,transparent 1px);
+  background-size:4px 4px;
+}
+.app{position:fixed;inset:0;display:flex;flex-direction:column;
+  padding:max(6px,env(safe-area-inset-top)) 8px max(6px,env(safe-area-inset-bottom));}
+
+/* ---------- header ---------- */
+header{display:flex;align-items:center;gap:10px;flex:0 0 auto;padding:2px 4px 6px}
+.brand{display:flex;align-items:baseline;gap:8px;flex:0 0 auto}
+.brand h1{font-size:19px;margin:0;letter-spacing:.22em;color:var(--gold);
+  font-family:"Hiragino Mincho ProN",serif;text-shadow:0 1px 0 rgba(0,0,0,.5)}
+.brand .sub{font-size:10px;color:#9fb3a8;letter-spacing:.08em}
+.stats{margin-left:auto;display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end}
+.stat{background:rgba(0,0,0,.28);border:1px solid rgba(216,178,95,.25);border-radius:9px;
+  padding:3px 9px;min-width:56px;text-align:center;line-height:1.15}
+.stat b{display:block;font-size:15px;color:#fff;font-variant-numeric:tabular-nums;font-weight:600}
+.stat span{font-size:9px;color:#9fb3a8;letter-spacing:.08em}
+
+/* ---------- board ---------- */
+#stage{flex:1 1 auto;min-height:0;display:flex;align-items:center;justify-content:center;position:relative}
+#board{position:relative}
+.tile{
+  position:absolute;
+  left:calc(var(--c) * var(--cw));
+  top:calc(var(--r) * var(--ch));
+  width:var(--cw);height:var(--ch);
+  padding:1px;
+  transition:transform .16s ease, opacity .22s ease, filter .16s;
+  will-change:transform;
+}
+.face{
+  width:100%;height:100%;border-radius:14%/10%;
+  background:linear-gradient(160deg,#fffdf6 0%,var(--ivory) 42%,var(--ivory2) 100%);
+  box-shadow:
+    0 0 0 1px rgba(90,70,40,.35),
+    inset 0 1px 0 rgba(255,255,255,.9),
+    inset 0 -2px 3px rgba(120,95,55,.32),
+    0 2px 3px rgba(0,0,0,.45);
+  overflow:hidden;display:block;
+}
+.face svg{display:block;width:100%;height:100%}
+.tile.sel{transform:translateY(-4px) scale(1.04);z-index:5}
+.tile.sel .face{box-shadow:0 0 0 2px var(--gold),0 0 14px 3px rgba(216,178,95,.65),inset 0 1px 0 #fff,0 4px 8px rgba(0,0,0,.5)}
+.tile.hint .face{box-shadow:0 0 0 2px #7fe0c0,0 2px 3px rgba(0,0,0,.45);
+  animation:hint 1s ease-in-out infinite}
+@keyframes hint{0%,100%{box-shadow:0 0 0 1px rgba(90,70,40,.35),0 2px 3px rgba(0,0,0,.45)}
+  50%{box-shadow:0 0 0 2px #7fe0c0,0 0 14px 3px rgba(127,224,192,.7),0 2px 3px rgba(0,0,0,.45)}}
+.tile.gone{transform:scale(.35) rotate(8deg);opacity:0;pointer-events:none;z-index:6}
+.tile.pop{animation:pop .22s ease}
+@keyframes pop{0%{transform:scale(.4);opacity:0}100%{transform:none;opacity:1}}
+@media (hover:hover){.tile:hover{transform:translateY(-2px)}.tile:hover .face{filter:brightness(1.06)}}
+@media (prefers-reduced-motion:reduce){
+  .tile,#cursor{transition:none}
+  .tile.hint .face{animation:none}
+  .tile.gone{transition:opacity .12s linear;transform:none}
+}
+
+#cursor{position:absolute;left:calc(var(--c) * var(--cw));top:calc(var(--r) * var(--ch));
+  width:var(--cw);height:var(--ch);border:2px solid #86e3ff;border-radius:14%/10%;
+  box-shadow:0 0 10px rgba(134,227,255,.7),inset 0 0 10px rgba(134,227,255,.35);
+  pointer-events:none;z-index:7;transition:left .09s ease,top .09s ease;display:none}
+body.kb #cursor{display:block}
+#pathLayer{position:absolute;pointer-events:none;z-index:8;overflow:visible}
+#pathLayer polyline{fill:none;stroke:#ffe9a8;stroke-width:3.5;stroke-linecap:round;stroke-linejoin:round;
+  filter:drop-shadow(0 0 6px rgba(255,214,120,.95))}
+
+/* ---------- controls ---------- */
+footer{flex:0 0 auto;display:flex;gap:6px;justify-content:center;align-items:center;
+  flex-wrap:wrap;padding:8px 2px 2px}
+button{font:inherit;color:var(--ui);cursor:pointer;
+  background:linear-gradient(180deg,rgba(255,255,255,.13),rgba(255,255,255,.03));
+  border:1px solid rgba(216,178,95,.35);border-radius:11px;padding:8px 12px;font-size:12.5px;
+  letter-spacing:.04em;transition:.15s;line-height:1.1}
+button:hover{border-color:var(--gold);background:linear-gradient(180deg,rgba(216,178,95,.24),rgba(216,178,95,.07))}
+button:active{transform:translateY(1px)}
+button kbd{font:inherit;font-size:9px;opacity:.55;margin-left:5px;border:1px solid currentColor;
+  border-radius:3px;padding:0 3px;vertical-align:1px}
+@media (hover:none){button kbd{display:none}}
+button.primary{background:linear-gradient(180deg,#e5c477,#b58f3d);color:#241c08;border-color:#f0d79a;font-weight:700}
+button.primary:hover{filter:brightness(1.08)}
+.keys{font-size:10px;color:#8ba396;text-align:center;padding-top:4px;letter-spacing:.03em}
+@media (hover:none){.keys{display:none}}
+
+/* ---------- modal ---------- */
+#modal{position:fixed;inset:0;background:rgba(6,18,14,.82);backdrop-filter:blur(6px);
+  display:none;align-items:center;justify-content:center;z-index:50;padding:16px}
+#modal.on{display:flex}
+.card{width:min(430px,100%);max-height:92vh;overflow:auto;background:linear-gradient(165deg,#1e4638,#122b23);
+  border:1px solid rgba(216,178,95,.4);border-radius:20px;padding:24px 22px;
+  box-shadow:0 22px 60px rgba(0,0,0,.6);text-align:center}
+.card h2{margin:0 0 4px;font-size:30px;letter-spacing:.3em;color:var(--gold);
+  font-family:"Hiragino Mincho ProN",serif}
+.card .lead{font-size:11.5px;color:#9fb3a8;margin-bottom:18px;letter-spacing:.1em}
+.card p{font-size:12.5px;line-height:1.85;color:#cfe0d7;margin:0 0 14px;text-align:left}
+.diffs{display:flex;flex-direction:column;gap:8px;margin:16px 0 6px}
+.diffs button{padding:13px;font-size:14px;display:flex;justify-content:space-between;align-items:center}
+.diffs button small{font-size:10.5px;opacity:.6;font-weight:400}
+.rule{background:rgba(0,0,0,.25);border-radius:12px;padding:12px 14px;margin:14px 0;
+  border:1px solid rgba(255,255,255,.07)}
+.rule h3{margin:0 0 6px;font-size:11px;color:var(--gold);letter-spacing:.15em;font-weight:600}
+.big{font-size:34px;color:#fff;font-variant-numeric:tabular-nums;margin:6px 0 2px;font-weight:600}
+.rec{font-size:11.5px;color:var(--gold);margin-bottom:14px}
+#toast{position:fixed;left:50%;bottom:19%;transform:translateX(-50%) translateY(10px);
+  background:rgba(10,26,20,.94);border:1px solid rgba(216,178,95,.45);color:var(--ui);
+  padding:9px 16px;border-radius:999px;font-size:12.5px;opacity:0;transition:.25s;
+  pointer-events:none;z-index:60;white-space:nowrap}
+#toast.on{opacity:1;transform:translateX(-50%) translateY(0)}
+@media (max-width:430px){
+  .brand h1{font-size:16px} .brand .sub{display:none}
+  .stat{padding:2px 7px;min-width:48px} .stat b{font-size:13px}
+  button{padding:8px 10px;font-size:12px}
+}
+</style>
+
+<div class="app">
+  <header>
+    <div class="brand"><h1>四川省</h1><span class="sub">SICHUAN</span></div>
+    <div class="stats">
+      <div class="stat"><b id="sLeft">0</b><span>のこり</span></div>
+      <div class="stat"><b id="sTime">0:00</b><span>タイム</span></div>
+      <div class="stat"><b id="sBest">--:--</b><span>ベスト</span></div>
+    </div>
+  </header>
+  <div id="stage">
+    <div id="board"><svg id="pathLayer"></svg><div id="cursor"></div></div>
+  </div>
+  <footer>
+    <button id="bPause">一時停止<kbd>P</kbd></button>
+    <button id="bHint">ヒント<kbd>H</kbd></button>
+    <button id="bShuffle">シャッフル<kbd>S</kbd></button>
+    <button id="bUndo">戻す<kbd>U</kbd></button>
+    <button id="bSound">音 ON</button>
+    <button id="bNew" class="primary">新しいゲーム<kbd>N</kbd></button>
+  </footer>
+  <div class="keys">← → ↑ ↓ で移動 ／ Space・Enter で選択 ／ Esc で解除 ／ P で一時停止</div>
+</div>
+
+<div id="modal"><div class="card" id="card"></div></div>
+<div id="toast"></div>
+
+<script>
+"use strict";
+/* ===================== 牌のグラフィック ===================== */
+const SERIF = '"Hiragino Mincho ProN","Yu Mincho",serif';
+const BLUE = "#1b3c6e", RED = "#b3282d", GREEN = "#186b46", INK = "#243440";
+
+const KANJI = ["","一","二","三","四","五","六","七","八","九"];
+
+function pin(cx, cy, r, ring, core){
+  return `<circle cx="${cx}" cy="${cy}" r="${r}" fill="#faf6ea" stroke="${ring}" stroke-width="${(r*0.34).toFixed(2)}"/>`
+       + `<circle cx="${cx}" cy="${cy}" r="${(r*0.33).toFixed(2)}" fill="${core}"/>`;
+}
+const PIN_POS = {
+  1:[[30,42,13]],
+  2:[[30,26,8],[30,58,8]],
+  3:[[15,22,7],[30,42,7],[45,62,7]],
+  4:[[19,28,8],[41,28,8],[19,56,8],[41,56,8]],
+  5:[[18,26,7],[42,26,7],[30,42,7],[18,58,7],[42,58,7]],
+  6:[[19,24,7],[41,24,7],[19,42,7],[41,42,7],[19,60,7],[41,60,7]],
+  7:[[16,20,6],[30,20,6],[44,20,6],[19,44,7],[41,44,7],[19,62,7],[41,62,7]],
+  8:[[19,20,6],[41,20,6],[19,36,6],[41,36,6],[19,52,6],[41,52,6],[19,68,6],[41,68,6]],
+  9:[[15,22,6.5],[30,22,6.5],[45,22,6.5],[15,42,6.5],[30,42,6.5],[45,42,6.5],[15,62,6.5],[30,62,6.5],[45,62,6.5]]
+};
+function pinFace(n){
+  let s = "";
+  PIN_POS[n].forEach(([x,y,r],i)=>{
+    let ring = BLUE, core = RED;
+    if(n===1){ ring = RED; core = BLUE; }
+    else if(n===5 && i===2){ ring = GREEN; core = "#d9b23c"; }
+    else if(n===3 || n===7){ ring = (i%2) ? GREEN : BLUE; }
+    else if(n===9){ ring = (i<3)?GREEN:(i<6?BLUE:RED); core = (i<3)?"#d9b23c":RED; }
+    s += pin(x,y,r,ring,core);
+  });
+  return s;
+}
+
+function bamboo(cx, cy, h, col){
+  const w = h*0.32, x = cx-w/2, y = cy-h/2, r = w*0.3;
+  const dark = col === GREEN ? "#0d4429" : "#7a1519";
+  const node = (yy)=>`<rect x="${(x-w*0.1).toFixed(2)}" y="${yy.toFixed(2)}" width="${(w*1.2).toFixed(2)}" height="${(h*0.05).toFixed(2)}" rx="${(h*0.025).toFixed(2)}" fill="${dark}"/>`;
+  return `<rect x="${x.toFixed(2)}" y="${y.toFixed(2)}" width="${w.toFixed(2)}" height="${h}" rx="${r.toFixed(2)}" fill="${col}"/>`
+       + `<rect x="${(x+w*0.18).toFixed(2)}" y="${(y+h*0.06).toFixed(2)}" width="${(w*0.22).toFixed(2)}" height="${(h*0.88).toFixed(2)}" rx="${(w*0.11).toFixed(2)}" fill="rgba(255,255,255,.38)"/>`
+       + node(y+h*0.3) + node(y+h*0.65)
+       + `<rect x="${x.toFixed(2)}" y="${y.toFixed(2)}" width="${w.toFixed(2)}" height="${h}" rx="${r.toFixed(2)}" fill="none" stroke="${dark}" stroke-width="${(w*0.12).toFixed(2)}" opacity=".55"/>`;
+}
+const SOU_POS = {
+  2:[[30,26,28],[30,58,28]],
+  3:[[30,22,24],[20,58,26],[40,58,26]],
+  4:[[19,28,30],[41,28,30],[19,58,30],[41,58,30]],
+  5:[[18,26,26],[42,26,26],[30,42,26],[18,58,26],[42,58,26]],
+  6:[[15,28,30],[30,28,30],[45,28,30],[15,58,30],[30,58,30],[45,58,30]],
+  7:[[30,20,22],[15,44,22],[30,44,22],[45,44,22],[15,66,22],[30,66,22],[45,66,22]],
+  8:[[12,26,28],[24,26,28],[36,26,28],[48,26,28],[12,58,28],[24,58,28],[36,58,28],[48,58,28]],
+  9:[[15,22,20],[30,22,20],[45,22,20],[15,42,20],[30,42,20],[45,42,20],[15,62,20],[30,62,20],[45,62,20]]
+};
+function souFace(n){
+  if(n===1){ /* 一索は鳥（孔雀） */
+    return ''
+      /* 尾羽 */
+      + `<path d="M27 56 C20 64 15 70 11 78" stroke="${GREEN}" stroke-width="4" fill="none" stroke-linecap="round"/>`
+      + `<path d="M31 58 C28 66 25 72 23 79" stroke="${GREEN}" stroke-width="4" fill="none" stroke-linecap="round"/>`
+      + `<path d="M35 57 C36 65 36 72 36 78" stroke="${RED}" stroke-width="3.6" fill="none" stroke-linecap="round"/>`
+      + `<circle cx="11" cy="78" r="2.6" fill="${RED}"/><circle cx="23" cy="79" r="2.4" fill="${RED}"/>`
+      /* 胴 */
+      + `<path d="M34 22 C24 25 19 35 21 46 C23 57 32 62 39 57 C46 52 45 36 40 28 C38 25 36 22 34 22 Z" fill="${GREEN}"/>`
+      /* 翼 */
+      + `<path d="M25 36 C31 33 40 37 42 45 C39 52 30 53 26 47 C24 43 24 39 25 36 Z" fill="#2f8f5f"/>`
+      + `<path d="M28 40 C32 39 37 41 39 45 M27 45 C31 44 36 46 38 49" stroke="rgba(255,255,255,.45)" stroke-width="1.3" fill="none" stroke-linecap="round"/>`
+      /* 頭・冠羽・くちばし・目 */
+      + `<circle cx="36" cy="17" r="7" fill="${GREEN}"/>`
+      + `<path d="M34 9 C34 5 37 3 39 4 M38 9 C39 5 42 4 44 6" stroke="${GREEN}" stroke-width="1.8" fill="none" stroke-linecap="round"/>`
+      + `<path d="M43 16 L52 18.5 L43 21.5 Z" fill="${RED}"/>`
+      + `<circle cx="38.6" cy="15.6" r="2" fill="#faf6ea"/><circle cx="39.2" cy="15.6" r="1" fill="#20303a"/>`
+      /* 脚 */
+      + `<path d="M30 60 L30 68 M30 68 L26 72 M30 68 L34 72" stroke="${RED}" stroke-width="2.2" fill="none" stroke-linecap="round"/>`;
+  }
+  let s = "";
+  SOU_POS[n].forEach(([x,y,h],i)=>{
+    let col = GREEN;
+    if(n===5 && i===2) col = RED;
+    if(n===7 && i===0) col = RED;
+    if(n===9 && (i===1||i===4||i===7)) col = RED;
+    s += bamboo(x,y,h,col);
+  });
+  return s;
+}
+
+function manFace(n){
+  return `<text x="30" y="35" text-anchor="middle" font-family='${SERIF}' font-size="30" font-weight="600" fill="${BLUE}">${KANJI[n]}</text>`
+       + `<text x="30" y="72" text-anchor="middle" font-family='${SERIF}' font-size="27" font-weight="600" fill="${RED}">萬</text>`;
+}
+const HONOR = {1:["東",INK],2:["南",INK],3:["西",INK],4:["北",INK],5:["白",""],6:["發",GREEN],7:["中",RED]};
+function honorFace(n){
+  const [ch,col] = HONOR[n];
+  if(n===5){
+    return `<rect x="12" y="14" width="36" height="56" rx="4" fill="none" stroke="${BLUE}" stroke-width="2.6"/>`
+         + `<rect x="17" y="19" width="26" height="46" rx="2" fill="none" stroke="${BLUE}" stroke-width="1.1" opacity=".45"/>`;
+  }
+  return `<text x="30" y="59" text-anchor="middle" font-family='${SERIF}' font-size="42" font-weight="600" fill="${col}">${ch}</text>`;
+}
+
+const faceCache = {};
+function faceSVG(kind){
+  if(faceCache[kind]) return faceCache[kind];
+  const t = kind[0], n = +kind.slice(1);
+  let body = t==="m" ? manFace(n) : t==="p" ? pinFace(n) : t==="s" ? souFace(n) : honorFace(n);
+  const svg = `<svg viewBox="0 0 60 84" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">`
+    + `<rect x="2.5" y="2.5" width="55" height="79" rx="7" fill="none" stroke="rgba(120,95,55,.22)" stroke-width="1"/>`
+    + body + `</svg>`;
+  return (faceCache[kind] = svg);
+}
+
+/* ===================== 盤面と経路判定 ===================== */
+const ALL_KINDS = (()=>{ const a=[];
+  for(const s of ["m","p","s"]) for(let i=1;i<=9;i++) a.push(s+i);
+  for(let i=1;i<=7;i++) a.push("z"+i);
+  return a; })();
+
+let gGrid = [], gRows = 0, gCols = 0;
+const idx = (r,c)=> r*gCols + c;
+const rc  = i => ({r:(i/gCols)|0, c:i%gCols});
+
+/* 盤外1マスぶんは通路として使える（四川省の標準ルール） */
+function isFree(r,c){
+  if(r < -1 || r > gRows || c < -1 || c > gCols) return false;
+  if(r === -1 || r === gRows || c === -1 || c === gCols) return true;
+  return gGrid[r*gCols+c] === null;
+}
+/* a と b の間（両端を除く）が全て空いているか。同じ行か列である前提 */
+function lineClear(a,b){
+  if(a.r === b.r){
+    const s = Math.min(a.c,b.c), e = Math.max(a.c,b.c);
+    for(let c = s+1; c < e; c++) if(!isFree(a.r,c)) return false;
+    return true;
+  }
+  if(a.c === b.c){
+    const s = Math.min(a.r,b.r), e = Math.max(a.r,b.r);
+    for(let r = s+1; r < e; r++) if(!isFree(r,a.c)) return false;
+    return true;
+  }
+  return false;
+}
+const DIRS = [[-1,0],[1,0],[0,-1],[0,1]];
+/* 曲がり2回以内で繋がる経路を返す。無ければ null */
+function findPath(a,b){
+  if((a.r===b.r || a.c===b.c) && lineClear(a,b)) return [a,b];
+  for(const q of [{r:a.r,c:b.c},{r:b.r,c:a.c}]){
+    if(isFree(q.r,q.c) && lineClear(a,q) && lineClear(q,b)) return [a,q,b];
+  }
+  for(const [dr,dc] of DIRS){
+    let r = a.r+dr, c = a.c+dc;
+    while(isFree(r,c)){
+      const p = {r,c};
+      if((p.r===b.r || p.c===b.c) && lineClear(p,b)) return [a,p,b];
+      for(const q of [{r:p.r,c:b.c},{r:b.r,c:p.c}]){
+        if(isFree(q.r,q.c) && lineClear(p,q) && lineClear(q,b)) return [a,p,q,b];
+      }
+      r += dr; c += dc;
+    }
+  }
+  return null;
+}
+/* 盤上の i と j が消せるか（同じ種類＋経路あり） */
+function canMatch(i,j){
+  if(i===j || gGrid[i]===null || gGrid[i] !== gGrid[j]) return null;
+  return findPath(rc(i), rc(j));
+}
+
+function shuffleArr(a){
+  for(let i=a.length-1;i>0;i--){ const j=(Math.random()*(i+1))|0; [a[i],a[j]]=[a[j],a[i]]; }
+  return a;
+}
+/* 必ず解ける盤面を作る：空盤に「繋がるペア」を置いていく（＝解答手順の逆再生） */
+function generate(rows, cols, kinds){
+  gRows = rows; gCols = cols;
+  const n = rows*cols;
+  for(let attempt=0; attempt<50; attempt++){
+    const grid = new Array(n).fill(null);
+    gGrid = grid;
+    const pool = []; kinds.forEach(k=>{ pool.push(k,k); }); shuffleArr(pool);
+    let empties = Array.from({length:n},(_,i)=>i);
+    let ok = true;
+    while(pool.length){
+      shuffleArr(empties);
+      let placed = false;
+      for(let ai=0; ai<empties.length && !placed; ai++){
+        const a = empties[ai], pa = rc(a);
+        grid[a] = "?";
+        const cands = [];
+        for(let bi=0; bi<empties.length; bi++){
+          if(bi === ai) continue;
+          const b = empties[bi];
+          grid[b] = "?";
+          const hit = findPath(pa, rc(b));
+          grid[b] = null;
+          if(hit){ cands.push(b); if(cands.length >= 8) break; }
+        }
+        if(cands.length){
+          const b = cands[(Math.random()*cands.length)|0];
+          const k = pool.pop();
+          grid[a] = k; grid[b] = k;
+          const rm = new Set([a,b]);
+          empties = empties.filter(x=>!rm.has(x));
+          placed = true;
+        } else grid[a] = null;
+      }
+      if(!placed){ ok = false; break; }
+    }
+    if(ok) return grid;
+  }
+  /* 保険：ランダム配置（詰んだら自動シャッフルで進行できる） */
+  const grid = new Array(n).fill(null);
+  const pool = []; kinds.forEach(k=>{ pool.push(k,k,k,k); }); shuffleArr(pool);
+  for(let i=0;i<n;i++) grid[i] = pool[i];
+  gGrid = grid;
+  return grid;
+}
+/* 消せる組を1つ探す（ヒント・詰み判定用） */
+function findAnyMove(){
+  const byKind = {};
+  for(let i=0;i<gGrid.length;i++){
+    const k = gGrid[i];
+    if(k){ (byKind[k] = byKind[k] || []).push(i); }
+  }
+  const keys = shuffleArr(Object.keys(byKind));
+  for(const k of keys){
+    const arr = byKind[k];
+    for(let x=0;x<arr.length;x++) for(let y=x+1;y<arr.length;y++){
+      const p = canMatch(arr[x],arr[y]);
+      if(p) return {a:arr[x], b:arr[y], path:p};
+    }
+  }
+  return null;
+}
+
+/* ===================== ゲーム進行 ===================== */
+const $ = s => document.querySelector(s);
+const board = $("#board"), stage = $("#stage"), pathLayer = $("#pathLayer"), cursorEl = $("#cursor");
+
+const DIFF = {
+  easy:   {rows:5, cols:8,  label:"初級", note:"8×5・40牌"},
+  normal: {rows:7, cols:12, label:"中級", note:"12×7・84牌"},
+  hard:   {rows:8, cols:17, label:"上級", note:"17×8・136牌（麻雀一式）"}
+};
+let S = {
+  diff:"normal", els:[], sel:null, cur:{r:0,c:0},
+  left:0, t0:0, elapsed:0, timer:null, running:false,
+  hints:0, shuffles:0, undos:0, history:[], sound:true
+};
+
+/* ---- 表示まわり ---- */
+function layout(){
+  const pad = 10;
+  const availW = stage.clientWidth - pad*2, availH = stage.clientHeight - pad*2;
+  if(availW <= 0 || availH <= 0) return;
+  let cw = Math.min(availW/gCols, (availH/gRows)*(5/7));
+  cw = Math.max(16, Math.floor(cw));
+  const ch = Math.round(cw*7/5);
+  board.style.setProperty("--cw", cw+"px");
+  board.style.setProperty("--ch", ch+"px");
+  board.style.width  = (cw*gCols)+"px";
+  board.style.height = (ch*gRows)+"px";
+  pathLayer.style.left = (-cw)+"px";
+  pathLayer.style.top  = (-ch)+"px";
+  pathLayer.setAttribute("width",  cw*(gCols+2));
+  pathLayer.setAttribute("height", ch*(gRows+2));
+  pathLayer.setAttribute("viewBox", `0 0 ${cw*(gCols+2)} ${ch*(gRows+2)}`);
+}
+function makeTile(i){
+  const {r,c} = rc(i);
+  const el = document.createElement("div");
+  el.className = "tile pop";
+  el.style.setProperty("--r", r);
+  el.style.setProperty("--c", c);
+  el.dataset.i = i;
+  el.innerHTML = `<div class="face">${faceSVG(gGrid[i])}</div>`;
+  board.appendChild(el);
+  S.els[i] = el;
+  return el;
+}
+function renderBoard(){
+  S.els.forEach(e => e && e.remove());
+  S.els = new Array(gGrid.length).fill(null);
+  for(let i=0;i<gGrid.length;i++) if(gGrid[i]) makeTile(i);
+  layout();
+}
+function fmt(sec){
+  const m = (sec/60)|0, s = sec%60;
+  return m + ":" + String(s).padStart(2,"0");
+}
+function updateStats(){
+  $("#sLeft").textContent = S.left;
+  $("#sTime").textContent = fmt(S.elapsed);
+  const b = bestOf(S.diff);
+  $("#sBest").textContent = b ? fmt(b) : "--:--";
+}
+const bestKey = d => "shisen_best_" + d + "_v1";
+function bestOf(d){ const v = +localStorage.getItem(bestKey(d)); return v > 0 ? v : 0; }
+
+let toastT;
+function toast(msg){
+  const t = $("#toast");
+  t.textContent = msg; t.classList.add("on");
+  clearTimeout(toastT);
+  toastT = setTimeout(()=>t.classList.remove("on"), 1600);
+}
+
+/* ---- 音 ---- */
+let actx = null;
+function beep(freq, dur, type, vol){
+  if(!S.sound) return;
+  try{
+    actx = actx || new (window.AudioContext || window.webkitAudioContext)();
+    if(actx.state === "suspended") actx.resume();
+    const o = actx.createOscillator(), g = actx.createGain();
+    o.type = type || "sine"; o.frequency.value = freq;
+    g.gain.setValueAtTime(0.0001, actx.currentTime);
+    g.gain.exponentialRampToValueAtTime(vol || 0.16, actx.currentTime + 0.012);
+    g.gain.exponentialRampToValueAtTime(0.0001, actx.currentTime + dur);
+    o.connect(g); g.connect(actx.destination);
+    o.start(); o.stop(actx.currentTime + dur + 0.02);
+  }catch(e){}
+}
+const sndPick  = ()=> beep(660, 0.07, "triangle", 0.10);
+const sndMatch = ()=>{ beep(880,0.09,"triangle",0.13); setTimeout(()=>beep(1320,0.13,"triangle",0.11),70); };
+const sndNo    = ()=> beep(150, 0.12, "sawtooth", 0.07);
+const sndWin   = ()=>[0,1,2,3].forEach(i=>setTimeout(()=>beep([660,880,1100,1320][i],0.22,"triangle",0.13), i*130));
+
+/* ---- 経路の描画 ---- */
+function drawPath(path){
+  const cw = parseFloat(getComputedStyle(board).getPropertyValue("--cw"));
+  const ch = parseFloat(getComputedStyle(board).getPropertyValue("--ch"));
+  const pts = path.map(p => `${(p.c+1.5)*cw},${(p.r+1.5)*ch}`).join(" ");
+  const pl = document.createElementNS("http://www.w3.org/2000/svg","polyline");
+  pl.setAttribute("points", pts);
+  pathLayer.appendChild(pl);
+  pl.animate([{opacity:1},{opacity:1,offset:.6},{opacity:0}], {duration:420, easing:"ease-out"})
+    .onfinish = ()=> pl.remove();
+  setTimeout(()=>pl.remove(), 500);
+}
+
+/* ---- 選択と消去 ---- */
+function clearSel(){
+  if(S.sel !== null && S.els[S.sel]) S.els[S.sel].classList.remove("sel");
+  S.sel = null;
+}
+function clearHints(){ document.querySelectorAll(".tile.hint").forEach(e=>e.classList.remove("hint")); }
+
+function pick(i){
+  if(!S.running || !gGrid[i]) return;
+  clearHints();
+  if(S.sel === i){ clearSel(); sndPick(); return; }
+  if(S.sel === null){ S.sel = i; S.els[i].classList.add("sel"); sndPick(); return; }
+  const path = canMatch(S.sel, i);
+  if(path){
+    remove(S.sel, i, path);
+    clearSel();
+  }else{
+    if(gGrid[S.sel] === gGrid[i]){ toast("その道は繋がりません"); }
+    sndNo();
+    const prev = S.els[S.sel];
+    if(prev) prev.animate([{transform:"translateX(0)"},{transform:"translateX(-4px)"},
+      {transform:"translateX(4px)"},{transform:"translateX(0)"}], {duration:180});
+    clearSel();
+    S.sel = i; S.els[i].classList.add("sel"); sndPick();
+  }
+}
+function remove(a, b, path){
+  drawPath(path);
+  S.history.push({a, b, kind:gGrid[a]});
+  [a,b].forEach(i=>{
+    const el = S.els[i];
+    gGrid[i] = null; S.els[i] = null;
+    if(el){ el.classList.remove("sel"); el.classList.add("gone");
+      setTimeout(()=>el.remove(), 260); }
+  });
+  S.left -= 2;
+  sndMatch();
+  updateStats();
+  if(S.left === 0){ win(); return; }
+  setTimeout(()=>{
+    if(S.running && !findAnyMove()){
+      toast("手詰まり！自動でシャッフルします");
+      setTimeout(()=>doShuffle(true), 700);
+    }
+  }, 300);
+}
+function undo(){
+  if(!S.running || !S.history.length){ toast("戻せる手がありません"); return; }
+  const h = S.history.pop();
+  S.undos++;
+  clearSel(); clearHints();
+  gGrid[h.a] = h.kind; gGrid[h.b] = h.kind;
+  makeTile(h.a); makeTile(h.b);
+  S.left += 2;
+  S.elapsed += 5;                 /* 巻き戻しは +5秒 */
+  updateStats();
+  toast("1手戻しました（+5秒）");
+  beep(420, 0.09, "sine", 0.09);
+  setTimeout(()=>{ if(S.running && S.left > 0 && !findAnyMove()){
+    toast("手詰まり！自動でシャッフルします");
+    setTimeout(()=>doShuffle(true), 700);
+  } }, 120);
+}
+function hint(){
+  if(!S.running) return;
+  const mv = findAnyMove();
+  if(!mv){ toast("消せる組がありません"); return; }
+  clearHints();
+  [mv.a, mv.b].forEach(i => S.els[i] && S.els[i].classList.add("hint"));
+  drawPath(mv.path);
+  S.hints++;
+  S.elapsed += 10;                /* ヒントは +10秒 */
+  updateStats();
+  toast("ヒント（+10秒）");
+  beep(990, 0.1, "sine", 0.09);
+  setTimeout(clearHints, 2600);
+}
+function doShuffle(auto){
+  if(!S.running) return;
+  const filled = [];
+  for(let i=0;i<gGrid.length;i++) if(gGrid[i]) filled.push(i);
+  const kinds = filled.map(i=>gGrid[i]);
+  for(let attempt=0; attempt<80; attempt++){
+    shuffleArr(kinds);
+    filled.forEach((pos,k)=> gGrid[pos] = kinds[k]);
+    if(findAnyMove()) break;
+  }
+  clearSel(); clearHints();
+  filled.forEach(i=>{
+    const el = S.els[i];
+    if(el){ el.innerHTML = `<div class="face">${faceSVG(gGrid[i])}</div>`;
+      el.animate([{transform:"rotateY(90deg)"},{transform:"none"}], {duration:260, easing:"ease-out"}); }
+  });
+  if(!auto){ S.shuffles++; S.elapsed += 15; updateStats(); toast("シャッフル（+15秒）"); }
+  beep(300, 0.14, "square", 0.07);
+}
+
+/* ---- 入力：マウス / タッチ ---- */
+board.addEventListener("pointerdown", e=>{
+  const t = e.target.closest(".tile");
+  if(!t) { clearSel(); return; }
+  document.body.classList.remove("kb");
+  const i = +t.dataset.i;
+  const p = rc(i); S.cur = p; moveCursor();
+  pick(i);
+});
+
+/* ---- 入力：キーボード ---- */
+function moveCursor(){
+  cursorEl.style.setProperty("--r", S.cur.r);
+  cursorEl.style.setProperty("--c", S.cur.c);
+}
+function step(dr, dc){
+  document.body.classList.add("kb");
+  let {r,c} = S.cur;
+  for(let n=0;n<Math.max(gRows,gCols)+1;n++){
+    r += dr; c += dc;
+    if(r<0||r>=gRows||c<0||c>=gCols) break;
+    if(gGrid[r*gCols+c]){ S.cur = {r,c}; moveCursor(); return; }
+  }
+  /* その方向に牌が無ければ最も近い牌へ寄せる */
+  const cand = [];
+  for(let i=0;i<gGrid.length;i++) if(gGrid[i]){
+    const p = rc(i);
+    const okDir = (dr<0&&p.r<S.cur.r)||(dr>0&&p.r>S.cur.r)||(dc<0&&p.c<S.cur.c)||(dc>0&&p.c>S.cur.c);
+    if(okDir) cand.push([Math.abs(p.r-S.cur.r)+Math.abs(p.c-S.cur.c), p]);
+  }
+  if(cand.length){ cand.sort((a,b)=>a[0]-b[0]); S.cur = cand[0][1]; moveCursor(); }
+}
+function snapCursor(){
+  if(gGrid[idx(S.cur.r,S.cur.c)]) { moveCursor(); return; }
+  let best = null, bd = 1e9;
+  for(let i=0;i<gGrid.length;i++) if(gGrid[i]){
+    const p = rc(i), d = Math.abs(p.r-S.cur.r)+Math.abs(p.c-S.cur.c);
+    if(d < bd){ bd = d; best = p; }
+  }
+  if(best){ S.cur = best; moveCursor(); }
+}
+addEventListener("keydown", e=>{
+  if($("#modal").classList.contains("on")){
+    if(e.key === "Enter"){ const b = $("#card button.primary"); if(b){ e.preventDefault(); b.click(); } }
+    return;
+  }
+  const k = e.key;
+  const isEnter = (k === " " || k === "Enter" || e.code === "Space");
+  if(["ArrowUp","ArrowDown","ArrowLeft","ArrowRight"].includes(k) || isEnter) e.preventDefault();
+  if(k === "ArrowUp") step(-1,0);
+  else if(k === "ArrowDown") step(1,0);
+  else if(k === "ArrowLeft") step(0,-1);
+  else if(k === "ArrowRight") step(0,1);
+  else if(isEnter){
+    document.body.classList.add("kb");
+    snapCursor();
+    const i = idx(S.cur.r, S.cur.c);
+    if(gGrid[i]) pick(i);
+  }
+  else if(k === "Escape"){ clearSel(); clearHints(); }
+  else if(k === "h" || k === "H") hint();
+  else if(k === "s" || k === "S") doShuffle(false);
+  else if(k === "u" || k === "U") undo();
+  else if(k === "n" || k === "N") showStart();
+  else if(k === "p" || k === "P") pause();
+});
+addEventListener("resize", ()=>{ layout(); });
+addEventListener("orientationchange", ()=> setTimeout(layout, 250));
+
+/* ---- ボタン ---- */
+$("#bPause").onclick = pause;
+$("#bHint").onclick = hint;
+$("#bShuffle").onclick = ()=>doShuffle(false);
+$("#bUndo").onclick = undo;
+$("#bNew").onclick = ()=>showStart();
+$("#bSound").onclick = e=>{
+  S.sound = !S.sound;
+  localStorage.setItem("shisen_sound", S.sound ? "1" : "0");
+  e.currentTarget.textContent = "音 " + (S.sound ? "ON" : "OFF");
+  if(S.sound) sndPick();
+};
+
+/* ---- 画面（モーダル） ---- */
+function openModal(html){
+  $("#card").innerHTML = html;
+  $("#modal").classList.add("on");
+  S.running = false;
+}
+function closeModal(){ $("#modal").classList.remove("on"); }
+
+function showStart(){
+  stopTimer();
+  const rows = Object.entries(DIFF).map(([k,d])=>{
+    const b = bestOf(k);
+    return `<button data-d="${k}" aria-label="${d.label} ${d.note}" class="${k===S.diff?"primary":""}">
+      <span>${d.label}</span><small>${d.note}${b?" ／ 最速 "+fmt(b):""}</small></button>`;
+  }).join("");
+  openModal(`
+    <h2>四川省</h2>
+    <div class="lead">SICHUAN &nbsp;·&nbsp; MAHJONG SOLITAIRE</div>
+    <div class="rule">
+      <h3>あそびかた</h3>
+      <p style="margin:0">同じ絵柄の牌を2つ選ぶと消えます。ただし2枚を結ぶ線が
+      <b>2回まで曲がって</b>、他の牌を通らずに繋がる場合だけ。線は盤の外側を回り込めます。
+      全部消せばクリア。手詰まりになったら自動でシャッフルします。</p>
+    </div>
+    <div class="diffs">${rows}</div>
+    <p style="font-size:11px;color:#8ba396;margin:12px 0 0;text-align:center">
+      マウス／タップで選択。PCは方向キー＋Space、H=ヒント S=シャッフル U=戻す N=新規</p>
+  `);
+  $("#card").querySelectorAll("button[data-d]").forEach(b=>{
+    b.onclick = ()=>{ S.diff = b.dataset.d; newGame(); };
+  });
+}
+function pause(){
+  if(!S.running) return;
+  openModal(`
+    <h2>一時停止</h2>
+    <div class="lead">${DIFF[S.diff].label} ／ のこり ${S.left}牌 ／ ${fmt(S.elapsed)}</div>
+    <div class="diffs">
+      <button class="primary" id="resume"><span>再開する</span><small>Enter</small></button>
+      <button id="pnew"><span>新しいゲーム</span><small></small></button>
+    </div>
+  `);
+  $("#resume").onclick = ()=>{ closeModal(); S.running = true; };
+  $("#pnew").onclick = ()=>showStart();
+}
+addEventListener("visibilitychange", ()=>{ if(document.hidden) pause(); });
+
+function win(){
+  S.running = false;
+  stopTimer();
+  sndWin();
+  const b = bestOf(S.diff);
+  const isBest = !b || S.elapsed < b;
+  if(isBest) localStorage.setItem(bestKey(S.diff), String(S.elapsed));
+  updateStats();
+  setTimeout(()=>openModal(`
+    <h2>クリア</h2>
+    <div class="lead">${DIFF[S.diff].label} ${DIFF[S.diff].note}</div>
+    <div class="big">${fmt(S.elapsed)}</div>
+    <div class="rec">${isBest ? "★ 自己ベスト更新！" : "自己ベスト " + fmt(b)}</div>
+    <p style="text-align:center;font-size:11.5px;color:#9fb3a8;margin-bottom:16px">
+      ヒント ${S.hints}回 ／ シャッフル ${S.shuffles}回 ／ 戻す ${S.undos}回</p>
+    <div class="diffs">
+      <button class="primary" id="again"><span>もう一度 ${DIFF[S.diff].label}</span><small>Enter</small></button>
+      <button id="other"><span>難易度を選ぶ</span><small></small></button>
+    </div>
+  `), 520);
+  setTimeout(()=>{
+    const a = $("#again"), o = $("#other");
+    if(a) a.onclick = ()=>newGame();
+    if(o) o.onclick = ()=>showStart();
+  }, 560);
+}
+
+/* ---- タイマー ---- */
+function startTimer(){
+  stopTimer();
+  S.timer = setInterval(()=>{
+    if(!S.running) return;
+    S.elapsed++;
+    updateStats();
+  }, 1000);
+}
+function stopTimer(){ if(S.timer){ clearInterval(S.timer); S.timer = null; } }
+
+/* ---- 新規ゲーム ---- */
+function newGame(){
+  closeModal();
+  const d = DIFF[S.diff];
+  /* 縦長の画面（スマホ縦持ち）では盤面も縦長にして牌を大きく見せる */
+  let rows = d.rows, cols = d.cols;
+  if(innerHeight > innerWidth * 1.15 && cols > rows){ rows = d.cols; cols = d.rows; }
+  const need = (rows*cols)/4;
+  const kinds = shuffleArr(ALL_KINDS.slice()).slice(0, need);
+  generate(rows, cols, kinds);
+  S.left = rows*cols;
+  S.sel = null; S.history = []; S.hints = 0; S.shuffles = 0; S.undos = 0;
+  S.elapsed = 0; S.running = true;
+  S.cur = {r:(rows/2)|0, c:(cols/2)|0};
+  renderBoard();
+  snapCursor();
+  updateStats();
+  startTimer();
+}
+
+/* ---- 起動 ---- */
+S.sound = localStorage.getItem("shisen_sound") !== "0";
+$("#bSound").textContent = "音 " + (S.sound ? "ON" : "OFF");
+gRows = DIFF.normal.rows; gCols = DIFF.normal.cols;
+showStart();
+setTimeout(layout, 30);
+</script>
